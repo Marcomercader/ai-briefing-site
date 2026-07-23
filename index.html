@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>AI Now — daily AI briefing</title>
-<meta name="description" content="AI Now — one plain-English email each morning with the AI news that actually matters. Free." />
+<title>TodaysTokens — daily AI briefing</title>
+<meta name="description" content="TodaysTokens — one email every morning about AI. Free." />
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -89,17 +89,14 @@
   <div class="term">
     <div class="bar">
       <div class="lights"><span class="light r"></span><span class="light y"></span><span class="light g"></span></div>
-      <span class="title">ai-now — zsh — 80×24</span>
+      <span class="title">todaystokens — zsh — 80×24</span>
     </div>
     <div class="screen">
-      <div class="row"><span class="b">Welcome to AI Now</span></div>
+      <div class="row"><span class="b">welcome to TodaysTokens</span></div>
       <div class="row muted">Last updated: <span id="date"></span></div>
       <div class="spacer"></div>
-      <div class="row">One plain-English email every morning with the AI news</div>
-      <div class="row">that <span class="b">actually matters</span> — real releases and breakthroughs,</div>
-      <div class="row">no hype. Curated by Claude. Free.</div>
+      <div class="row">one email every morning about AI</div>
       <div class="spacer"></div>
-      <div class="row muted"># enter your details to subscribe</div>
 
       <!--
         SETUP: replace YOUR_FORM_ID with your Formspree form id (formspree.io).
@@ -109,11 +106,14 @@
         <div class="field"><span class="prompt">name&gt;</span>
           <input type="text" name="name" placeholder="Ada Lovelace" required autocomplete="name" />
         </div>
-        <div class="field"><span class="prompt">email&gt;</span>
-          <input type="email" name="email" placeholder="you@example.com" required autocomplete="email" />
+        <!-- email + subscribe appear only after a name is entered -->
+        <div id="step2" style="display:none">
+          <div class="field"><span class="prompt">email&gt;</span>
+            <input type="email" name="email" placeholder="you@example.com" autocomplete="email" />
+          </div>
+          <input type="hidden" name="_subject" value="New TodaysTokens subscriber" />
+          <button type="submit" id="btn">$ subscribe</button>
         </div>
-        <input type="hidden" name="_subject" value="New AI Now subscriber" />
-        <button type="submit" id="btn">$ subscribe</button>
         <div class="status" id="status"></div>
       </form>
       <div class="row" style="margin-top:10px"><span class="muted">$</span> <span class="cursor"></span></div>
@@ -127,12 +127,29 @@
 
   const form = document.getElementById('signup');
   const status = document.getElementById('status');
-  const btn = document.getElementById('btn');
+  const nameInput = form.querySelector('input[name=name]');
+  const emailInput = form.querySelector('input[name=email]');
+  const step2 = document.getElementById('step2');
+
+  // Reveal the email step only once a name has been entered.
+  function maybeRevealEmail() {
+    if (nameInput.value.trim() && step2.style.display === 'none') {
+      step2.style.display = 'block';
+      emailInput.focus();
+    }
+  }
+  nameInput.addEventListener('input', maybeRevealEmail);
+  nameInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); maybeRevealEmail(); }
+  });
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (!emailInput.value.trim()) { emailInput.focus(); return; }
+    const btn = document.getElementById('btn');
     btn.disabled = true;
     status.className = 'status muted';
-    status.textContent = 'signing you up…';
+    status.textContent = 'setting you up…';
     try {
       const res = await fetch(form.action, {
         method: 'POST',
@@ -141,17 +158,18 @@
       });
       if (res.ok) {
         form.reset();
+        step2.style.display = 'none';
         status.className = 'status ok';
-        status.textContent = '✓ done — your first briefing arrives tomorrow morning.';
+        status.textContent = "you're set up. first briefing arrives tomorrow morning.";
       } else {
         const d = await res.json().catch(() => ({}));
         status.className = 'status err';
         status.textContent = (d.errors && d.errors[0] && d.errors[0].message) || 'something went wrong — try again.';
+        btn.disabled = false;
       }
     } catch (err) {
       status.className = 'status err';
       status.textContent = 'network error — please try again.';
-    } finally {
       btn.disabled = false;
     }
   });
