@@ -1,23 +1,50 @@
-# AI Briefing — signup site
+# AI Now — signup site
 
-A single-page signup site for the [AI Briefing](https://github.com/Marcomercader/ai-briefing)
-daily newsletter. Static HTML, hosted free on GitHub Pages.
+The terminal-style signup page for the **AI Now** daily AI briefing.
+Static HTML, hosted free on GitHub Pages. Signups are **fully automated** — new
+subscribers are added to the newsletter with no manual step.
 
-## One-time setup
+Live: https://marcomercader.github.io/ai-now/
 
-1. **Create a free Formspree form** at https://formspree.io (needs a free account).
-   It gives you an endpoint like `https://formspree.io/f/abcdwxyz`.
-2. In `index.html`, replace `YOUR_FORM_ID` in the form's `action` with your id
-   (the `abcdwxyz` part), commit, and push.
-3. In the repo: **Settings → Pages → Source: Deploy from a branch → `main` / root**.
-   Your site goes live at `https://marcomercader.github.io/ai-briefing-site/`.
+## How the automation works
 
-## How signups reach the newsletter
+```
+friend types name + email on the site
+        │
+        ▼
+Formspree  ──emails──▶  your Gmail  ("New AI Now subscriber")
+        │
+        ▼
+GitHub Action (hourly) reads that email over IMAP
+        │
+        ▼
+appends the address to subscribers.txt in the private ai-briefing repo
+        │
+        ▼
+next morning's briefing goes out to them automatically
+```
 
-When a friend submits their email, Formspree emails **you** the new address.
-Add it to `subscribers.txt` in the main `ai-briefing` repo (one email per line)
-and commit — the next morning's briefing goes out to them automatically.
+No pasting, no manual approval. See the ingest script + workflow in the
+`ai-briefing` repo (`scripts/ingest_signups.py`, `.github/workflows/ingest-signups.yml`).
 
-> Want signups to add themselves with zero manual step? That's the "fully
-> automated / serverless" upgrade — a small function that writes to
-> `subscribers.txt` for you. Ask when you're ready.
+## One-time setup (≈3 minutes)
+
+1. **Create a free Formspree form** at https://formspree.io.
+   - New form → name it "AI Now" → set the notification email to your Gmail
+     (`marcoopertti@gmail.com`).
+   - It gives you an endpoint like `https://formspree.io/f/abcdwxyz`.
+2. **Paste it into `index.html`** — replace `YOUR_FORM_ID` in the form `action`
+   with the whole URL. Commit + push.
+3. **Confirm your email** — Formspree sends a one-time verification to your Gmail
+   the first time the form is submitted; click it once.
+4. **Check Gmail IMAP is on** — Gmail → Settings → Forwarding and POP/IMAP →
+   "Enable IMAP" (on by default for most accounts).
+
+That's it. The hourly GitHub Action and the existing Gmail app-password secret
+handle everything else.
+
+## Test it
+
+Submit your own email on the live site, then either wait for the hourly run or
+trigger it manually: in the `ai-briefing` repo → Actions → "Ingest signups" →
+Run workflow. You should see yourself added to `subscribers.txt`.
