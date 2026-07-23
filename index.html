@@ -117,7 +117,7 @@
       -->
       <form id="signup" action="https://formspree.io/f/xaqrpeel" method="POST">
         <div class="field"><span class="prompt">name&gt;</span>
-          <input type="text" name="name" placeholder="Ada Lovelace" required autocomplete="name" />
+          <input type="text" name="name" placeholder="type your name…" required autocomplete="name" autofocus />
         </div>
         <!-- email + subscribe appear only after a name is entered -->
         <div id="step2" style="display:none">
@@ -129,7 +129,6 @@
         </div>
         <div class="status" id="status"></div>
       </form>
-      <div class="row" style="margin-top:10px"><span class="muted">$</span> <span class="cursor"></span></div>
     </div>
   </div>
 
@@ -144,17 +143,25 @@
   const emailInput = form.querySelector('input[name=email]');
   const step2 = document.getElementById('step2');
 
-  // Reveal the email step only once a name has been entered.
-  function maybeRevealEmail() {
-    if (nameInput.value.trim() && step2.style.display === 'none') {
-      step2.style.display = 'block';
+  // Show the email step once a name is being typed — but DON'T steal focus,
+  // so you can finish typing your name. Move to email only on Enter/Tab.
+  function showEmail() {
+    if (step2.style.display === 'none') step2.style.display = 'block';
+  }
+  nameInput.addEventListener('input', () => {
+    if (nameInput.value.trim()) showEmail();
+  });
+  nameInput.addEventListener('keydown', (e) => {
+    if ((e.key === 'Enter' || e.key === 'Tab') && nameInput.value.trim()) {
+      e.preventDefault();
+      showEmail();
       emailInput.focus();
     }
-  }
-  nameInput.addEventListener('input', maybeRevealEmail);
-  nameInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') { e.preventDefault(); maybeRevealEmail(); }
   });
+
+  // Put the cursor in the name field immediately on load.
+  window.addEventListener('load', () => nameInput.focus());
+  nameInput.focus();
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
